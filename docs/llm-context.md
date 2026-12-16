@@ -59,6 +59,9 @@ STYLE dict keys (all optional)
     fill_color: "#43b4e440"        # 8-digit hex: the last byte IS the drawn alpha (0x40 = 25%)
     stroke_color: "#43b4e4", stroke_width: 3
     line_dash: [3, 2]              # dashed outline
+    line_arrows: True              # arrows along a line, pointing in coordinate order
+                                   # (or {"spacing": 120, "size": 12} in px); lines only.
+                                   # With stroke_width: 0 only the arrows show
     label: True                    # show feature's "name"  (or a string for custom text)
     label_placement: "perimeter" | "center" | "point"
     label_color: "#ffffff", label_size: 14

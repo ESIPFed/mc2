@@ -485,7 +485,8 @@ async def add_geojson(
         map_id: The target map (from create_map).
         geojson: A GeoJSON Feature, FeatureCollection, or geometry as a JSON string.
         name: Optional human-friendly label for the asset.
-        style: Optional style (fill_color, stroke_color, stroke_width, line_dash).
+        style: Optional style (fill_color, stroke_color, stroke_width, line_dash,
+            line_arrows for direction arrows along lines).
             Labels: set style.label=True to render the asset name as map text
             (or a string for custom text); label_placement is 'point',
             'center', or 'perimeter' (text along the polygon outline / line);
@@ -882,7 +883,7 @@ async def set_visibility(map_id: str, asset_id: str, visible: bool = True) -> di
     ),
 )
 async def update_style(map_id: str, asset_id: str, style: AssetStyle) -> dict[str, Any]:
-    """Change an asset's style (fill_color, stroke_color, stroke_width, line_dash).
+    """Change an asset's style (fill_color, stroke_color, stroke_width, line_dash, line_arrows).
 
     Attention lifecycle: style.status is one-word sugar for demo/progress
     states — "active" makes the asset pulse (opacity + marker-size

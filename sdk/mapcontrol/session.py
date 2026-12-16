@@ -799,6 +799,7 @@ class MapSession:
                 stroke_color=s.get("stroke_color"),
                 stroke_width=s.get("stroke_width"),
                 line_dash=s.get("line_dash"),
+                line_arrows=s.get("line_arrows"),
                 label=s.get("label"),
                 label_color=s.get("label_color"),
                 label_size=s.get("label_size"),

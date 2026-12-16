@@ -1376,6 +1376,72 @@ async def serve_map(map_id: str, request: Request):
             return labelId;
         }}
 
+        // ─── Direction arrows along lines (style.line_arrows) ───
+        // One SDF arrowhead image, tinted per asset with icon-color, repeated
+        // along each line by a symbol layer. Its +x points along the line, so
+        // arrows follow coordinate order (a track's direction of travel).
+        // Basemap switches drop images: styleimagemissing re-adds it.
+        const ARROW_IMAGE_ID = 'mc-line-arrow';
+        const ARROW_IMAGE_PX = 24;  // CSS px; drawn at 2x for crisp edges
+        function ensureArrowImage() {{
+            if (map.hasImage(ARROW_IMAGE_ID)) return;
+            const scale = 2, n = ARROW_IMAGE_PX * scale;
+            const canvas = document.createElement('canvas');
+            canvas.width = n; canvas.height = n;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(n * 0.85, n * 0.5);
+            ctx.lineTo(n * 0.2, n * 0.15);
+            ctx.lineTo(n * 0.38, n * 0.5);
+            ctx.lineTo(n * 0.2, n * 0.85);
+            ctx.closePath();
+            ctx.fill();
+            const img = ctx.getImageData(0, 0, n, n);
+            map.addImage(ARROW_IMAGE_ID, {{ width: n, height: n, data: img.data }}, {{ sdf: true, pixelRatio: scale }});
+        }}
+        map.on('styleimagemissing', (e) => {{
+            if (e.id === ARROW_IMAGE_ID) {{
+                try {{ ensureArrowImage(); }} catch (err) {{ console.warn('Arrow image failed:', err); }}
+            }}
+        }});
+
+        // style.line_arrows: true → defaults; {{spacing, size}} in px.
+        function addArrowLayer(assetId, srcId, s, vis) {{
+            const opt = s && s.line_arrows;
+            if (!opt) return null;
+            const o = (typeof opt === 'object') ? opt : {{}};
+            const spacing = Number(o.spacing) > 0 ? Number(o.spacing) : 120;
+            const size = Number(o.size) > 0 ? Number(o.size) : 12;
+            const arrowsId = 'arrows-' + assetId;
+            try {{
+                ensureArrowImage();
+                map.addLayer({{
+                    id: arrowsId, type: 'symbol', source: srcId,
+                    filter: ['==', '$type', 'LineString'],
+                    layout: {{
+                        'symbol-placement': 'line',
+                        'symbol-spacing': spacing,
+                        'icon-image': ARROW_IMAGE_ID,
+                        'icon-size': size / ARROW_IMAGE_PX,
+                        'icon-rotation-alignment': 'map',
+                        'icon-keep-upright': false,
+                        'icon-allow-overlap': true,
+                        'icon-ignore-placement': true,
+                        visibility: vis,
+                    }},
+                    paint: {{
+                        'icon-color': getStyleProp(s, 'stroke_color', DEFAULT_STYLE.stroke_color),
+                        'icon-opacity': styleOpacity(s),
+                    }},
+                }});
+            }} catch (e) {{
+                console.warn('Arrow layer failed:', e);
+                return null;
+            }}
+            return arrowsId;
+        }}
+
         // ─── Animation engine (style.animate / style.glow) ───────────────
         // One shared requestAnimationFrame loop drives every animated asset.
         // style.animate is a list of effects, each oscillating one numeric
@@ -1505,6 +1571,9 @@ async def serve_map(map_id: str, request: Request):
                     set(lid, 'line-width', strokeWidth);
                     if (dashChanged) set(lid, 'line-dasharray', lineDash || null);
                     set(lid, 'line-opacity', op);
+                }} else if (lid === 'arrows-' + assetId) {{
+                    set(lid, 'icon-color', strokeColor);
+                    set(lid, 'icon-opacity', op);
                 }} else if (layer.type === 'circle' && lid === 'circle-' + assetId) {{
                     set(lid, 'circle-color', colorExpr || fillColor);
                     set(lid, 'circle-stroke-color', strokeColor);
@@ -1524,6 +1593,17 @@ async def serve_map(map_id: str, request: Request):
                 if (i !== -1) reg.layerIds.splice(i, 1);
                 const newId = addLabelLayer(assetId, reg.srcId, s, reg.visible !== false ? 'visible' : 'none',
                     reg.name, new Set(reg.geomTypes));
+                if (newId) {{ reg.layerIds.push(newId); restack = !first; }}
+            }}
+            // Direction arrows: (re)built only when line_arrows changed, with
+            // the asset's CURRENT visibility; colour/opacity update above.
+            if (reg.geomTypes && reg.geomTypes.includes('line')
+                    && (first ? !!s.line_arrows : styleKeysChanged(prev, s, ['line_arrows']))) {{
+                const arrowsId = 'arrows-' + assetId;
+                if (map.getLayer(arrowsId)) map.removeLayer(arrowsId);
+                const i = reg.layerIds.indexOf(arrowsId);
+                if (i !== -1) reg.layerIds.splice(i, 1);
+                const newId = addArrowLayer(assetId, reg.srcId, s, reg.visible !== false ? 'visible' : 'none');
                 if (newId) {{ reg.layerIds.push(newId); restack = !first; }}
             }}
             // Mask

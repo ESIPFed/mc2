@@ -212,7 +212,7 @@ async def res_assets(map_id: str) -> str:
 @mcp_server.resource(
     "map://{map_id}/assets/{asset_id}/style",
     title="Asset Style",
-    description="The asset's style (fill_color, stroke_color, stroke_width, line_dash).",
+    description="The asset's style (fill_color, stroke_color, stroke_width, line_dash, line_arrows).",
     mime_type="application/json",
 )
 async def res_asset_style(map_id: str, asset_id: str) -> str:

@@ -10,6 +10,13 @@ from typing import Any
 class Style:
     """Style configuration for map assets.
 
+    Direction arrows (along lines):
+        line_arrows: True → defaults, or {"spacing": 120 (px between arrows),
+            "size": 12 (px)} — arrows repeated along each line, pointing in
+            coordinate order (the direction of travel for a track), in
+            stroke_color, at a fixed screen size. With stroke_width 0 only
+            the arrows show. LineString/MultiLineString only.
+
     Labels (rendered as MapLibre symbol text):
         label: True → render the asset's name; a string → custom label text.
         label_color: hex text color (defaults to stroke_color).
@@ -64,6 +71,7 @@ class Style:
     stroke_color: str | None = None
     stroke_width: float | None = None
     line_dash: list[float] | None = None
+    line_arrows: bool | dict[str, Any] | None = None
     label: bool | str | None = None
     label_color: str | None = None
     label_size: float | None = None
@@ -81,6 +89,7 @@ class Style:
             "stroke_color": self.stroke_color,
             "stroke_width": self.stroke_width,
             "line_dash": self.line_dash,
+            "line_arrows": self.line_arrows,
             "label": self.label,
             "label_color": self.label_color,
             "label_size": self.label_size,

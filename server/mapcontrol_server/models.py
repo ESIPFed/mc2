@@ -18,6 +18,12 @@ class AssetStyle(BaseModel):
     # as a MapLibre `line-dasharray` (lengths in line-widths), e.g. [2, 2] for
     # dashed or [0.5, 1.5] for dotted. None / empty = solid.
     line_dash: list[float] | None = None
+    # Direction arrows repeated along lines, pointing in coordinate order (the
+    # direction of travel for a track), in stroke_color. True → defaults; or
+    # {"spacing": 120 (px between arrows), "size": 12 (px)}. They keep their
+    # screen size at every zoom. With stroke_width 0 only the arrows show.
+    # LineString/MultiLineString only; False/None = no arrows.
+    line_arrows: bool | dict[str, Any] | None = None
     # ─── Labels (rendered as a MapLibre symbol layer) ───
     # label: True → render the asset's name as map text; a string → custom
     # label text (overrides the name). False/None = no label.

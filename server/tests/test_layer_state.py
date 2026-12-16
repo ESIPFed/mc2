@@ -128,6 +128,28 @@ async def test_update_style_null_clears_a_key(ctx):
     assert style["label"] is True
 
 
+LINE = '{"type":"Feature","geometry":{"type":"LineString","coordinates":[[-97.7,30.2],[-97.6,30.3]]},"properties":{}}'
+
+
+async def test_line_arrows_are_stored_merged_and_cleared(ctx):
+    client, map_id, socket = ctx
+    aid = (await event(client, map_id, "add_path", {
+        "geojson": LINE, "style": {"stroke_color": "#c41fd6", "stroke_width": 0, "line_arrows": True},
+    }))["asset_id"]
+    assert (await stored(client, map_id, aid))["style"]["line_arrows"] is True
+    assert sent(socket, "add_path")[-1]["style"]["line_arrows"] is True
+
+    await event(client, map_id, "update_style", {"asset_id": aid, "style": {"line_arrows": {"spacing": 80, "size": 16}}})
+    style = (await stored(client, map_id, aid))["style"]
+    assert style["line_arrows"] == {"spacing": 80, "size": 16}
+    assert style["stroke_width"] == 0  # merged, not replaced
+    snap = await session_service.get_session_snapshot(map_id, "viewer")
+    assert {a.asset_id: a for a in snap.assets}[aid].style.line_arrows == {"spacing": 80, "size": 16}
+
+    await event(client, map_id, "update_style", {"asset_id": aid, "style": {"line_arrows": None}})
+    assert (await stored(client, map_id, aid))["style"]["line_arrows"] is None
+
+
 async def test_status_update_keeps_the_assets_own_colors(ctx):
     client, map_id, _ = ctx
     aid = (await event(client, map_id, "add_point", {
